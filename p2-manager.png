@@ -1,0 +1,130 @@
+/*
+ * Auth screens (E2-S1): Login (email + password) → MFA challenge (TOTP).
+ * These render OUTSIDE the app shell (pre-session). A demo entry point lets a
+ * reviewer walk login → MFA → into the app.
+ */
+import React from "react";
+import { t } from "../lib/tokens.js";
+import { Button, Input } from "../components/ui/index.jsx";
+import { Icon } from "../components/ui/Icon.jsx";
+
+function AuthFrame({ children }) {
+  return (
+    <div style={{ minHeight: "100vh", background: t.bg, display: "grid", placeItems: "center", padding: 20 }}>
+      <div style={{ width: "100%", maxWidth: 400 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 22 }}>
+          <span aria-hidden style={{ width: 34, height: 34, borderRadius: 9, background: t.ink, color: "#fff", display: "grid", placeItems: "center", fontSize: 17, fontWeight: 800 }}>D</span>
+          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.01em" }}>DoorNexa</span>
+        </div>
+        <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: t.rlg, boxShadow: t.shadowSm, padding: 28 }}>
+          {children}
+        </div>
+        <p style={{ textAlign: "center", fontSize: 12, color: t.textTer, marginTop: 16 }}>Protected by MFA · SOC 2 · your data stays in your org</p>
+      </div>
+    </div>
+  );
+}
+
+export function LoginScreen({ onSuccess }) {
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [error, setError] = React.useState(null);
+  const [busy, setBusy] = React.useState(false);
+  const canSubmit = email.trim() && password && !busy;
+
+  function submit() {
+    setError(null);
+    if (!canSubmit) return;
+    setBusy(true);
+    setTimeout(() => {
+      // demo: wrong password shows the structured error; anything else proceeds to MFA
+      if (password.toLowerCase() === "wrong") { setBusy(false); setError("That email or password doesn't match. Try again or reset your password."); return; }
+      setBusy(false); onSuccess?.();
+    }, 700);
+  }
+
+  return (
+    <AuthFrame>
+      <h1 style={{ fontSize: 20, fontWeight: 600, margin: "0 0 4px" }}>Sign in</h1>
+      <p style={{ fontSize: 13.5, color: t.textSec, margin: "0 0 20px" }}>Welcome back. Enter your details to continue.</p>
+
+      {error && (
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", background: t.dangerBg, border: `1px solid color-mix(in srgb, ${t.danger} 25%, transparent)`, borderRadius: t.r, padding: "10px 12px", marginBottom: 16 }}>
+          <Icon name="bell" size={15} style={{ color: t.danger, flexShrink: 0, marginTop: 1 }} />
+          <span style={{ fontSize: 13, color: t.danger }}>{error}</span>
+        </div>
+      )}
+
+      <div style={{ display: "grid", gap: 14 }}>
+        <Input label="Email" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <div>
+          <Input label="Password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+          <div style={{ textAlign: "right", marginTop: 6 }}>
+            <a href="#" onClick={(e) => e.preventDefault()} style={{ fontSize: 12.5, color: t.primary, fontWeight: 600, textDecoration: "none" }}>Forgot password?</a>
+          </div>
+        </div>
+        <Button size="lg" loading={busy} disabled={!canSubmit} onClick={submit} style={{ width: "100%" }}>Sign in</Button>
+      </div>
+      <p style={{ fontSize: 12.5, color: t.textTer, textAlign: "center", marginTop: 16, marginBottom: 0 }}>
+        Demo: any email/password works. Type <code style={{ background: t.muted, padding: "1px 5px", borderRadius: 4 }}>wrong</code> as the password to see the error state.
+      </p>
+    </AuthFrame>
+  );
+}
+
+export function MfaScreen({ onVerified, onBack }) {
+  const [digits, setDigits] = React.useState(["", "", "", "", "", ""]);
+  const [error, setError] = React.useState(null);
+  const [busy, setBusy] = React.useState(false);
+  const refs = React.useRef([]);
+  const code = digits.join("");
+
+  function setAt(i, v) {
+    if (!/^\d?$/.test(v)) return;
+    const next = [...digits]; next[i] = v; setDigits(next); setError(null);
+    if (v && i < 5) refs.current[i + 1]?.focus();
+  }
+  function onKey(i, e) {
+    if (e.key === "Backspace" && !digits[i] && i > 0) refs.current[i - 1]?.focus();
+  }
+  function verify() {
+    if (code.length !== 6) return;
+    setBusy(true);
+    setTimeout(() => {
+      if (code === "000000") { setBusy(false); setError("That code isn't valid. Check your authenticator app and try again."); return; }
+      setBusy(false); onVerified?.();
+    }, 700);
+  }
+
+  return (
+    <AuthFrame>
+      <h1 style={{ fontSize: 20, fontWeight: 600, margin: "0 0 4px" }}>Two-factor authentication</h1>
+      <p style={{ fontSize: 13.5, color: t.textSec, margin: "0 0 20px" }}>Enter the 6-digit code from your authenticator app.</p>
+
+      {error && (
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", background: t.dangerBg, border: `1px solid color-mix(in srgb, ${t.danger} 25%, transparent)`, borderRadius: t.r, padding: "10px 12px", marginBottom: 16 }}>
+          <Icon name="bell" size={15} style={{ color: t.danger, flexShrink: 0, marginTop: 1 }} />
+          <span style={{ fontSize: 13, color: t.danger }}>{error}</span>
+        </div>
+      )}
+
+      <div style={{ display: "flex", gap: 8, justifyContent: "space-between", marginBottom: 18 }}>
+        {digits.map((d, i) => (
+          <input key={i} ref={(el) => (refs.current[i] = el)} value={d} inputMode="numeric" maxLength={1}
+            onChange={(e) => setAt(i, e.target.value)} onKeyDown={(e) => onKey(i, e)}
+            style={{ width: 48, height: 56, textAlign: "center", fontSize: 22, fontWeight: 700, fontFamily: "inherit",
+              border: `1px solid ${error ? t.danger : d ? t.primary : t.border}`, borderRadius: t.r, background: t.surface, color: t.text, outline: "none" }} />
+        ))}
+      </div>
+
+      <Button size="lg" loading={busy} disabled={code.length !== 6 || busy} onClick={verify} style={{ width: "100%" }}>Verify</Button>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16 }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: t.textSec, cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>← Back to sign in</button>
+        <a href="#" onClick={(e) => e.preventDefault()} style={{ fontSize: 13, color: t.primary, fontWeight: 600, textDecoration: "none" }}>Resend code</a>
+      </div>
+      <p style={{ fontSize: 12.5, color: t.textTer, textAlign: "center", marginTop: 16, marginBottom: 0 }}>
+        Demo: any 6 digits work. Enter <code style={{ background: t.muted, padding: "1px 5px", borderRadius: 4 }}>000000</code> to see the error state.
+      </p>
+    </AuthFrame>
+  );
+}

@@ -1,0 +1,162 @@
+/*
+ * Shared + remaining screens: Notifications, Settings (shared), Owner Payouts + Reports,
+ * Applicant Status. Routes: /notifications · /settings · /payouts · /reports ·
+ * /profile · /application/status
+ */
+import React from "react";
+import { t } from "../lib/tokens.js";
+import { Card, Button, Badge, StatusPill, Table, SectionHeader, Input } from "../components/ui/index.jsx";
+import { Icon } from "../components/ui/Icon.jsx";
+import { notifications, payoutRows, ownerReports, application } from "../data/mock.js";
+
+/* -------- Notifications (/notifications) -------- */
+export function NotificationsScreen() {
+  const kindIcon = { action: "sparkles", alert: "bell", info: "circle-dot" };
+  return (
+    <div style={{ maxWidth: 720, margin: "0 auto" }}>
+      <SectionHeader title="Notifications" sub="Alerts and updates." action={<Button variant="ghost" size="sm">Mark all read</Button>} />
+      <Card bodyStyle={{ padding: 0 }}>
+        {notifications.map((n, i) => (
+          <div key={n.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 20px", borderBottom: i < notifications.length - 1 ? `1px solid ${t.border}` : "none", background: n.unread ? t.primary50 : "transparent" }}>
+            <span style={{ width: 34, height: 34, borderRadius: 8, flexShrink: 0, display: "grid", placeItems: "center", background: n.kind === "alert" ? t.dangerBg : n.kind === "action" ? t.ai50 : t.muted, color: n.kind === "alert" ? t.danger : n.kind === "action" ? t.ai800 : t.textSec }}>
+              <Icon name={kindIcon[n.kind]} size={17} />
+            </span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: n.unread ? 600 : 500 }}>{n.text}</div>
+              <div style={{ fontSize: 12, color: t.textTer }}>{n.when}</div>
+            </div>
+            {n.unread && <span style={{ width: 8, height: 8, borderRadius: "50%", background: t.primary }} />}
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+/* -------- Settings (/settings) -------- */
+export function SettingsScreen() {
+  return (
+    <div style={{ maxWidth: 720, margin: "0 auto" }}>
+      <SectionHeader title="Settings" sub="Preferences and policies." />
+      <Card header="Late-fee policy" style={{ marginBottom: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          <Input label="Fee type" defaultValue="Flat" />
+          <Input label="Amount" defaultValue="$75" />
+          <Input label="Grace period (days)" defaultValue="5" />
+          <Input label="Max per period" defaultValue="$75" />
+        </div>
+        <Button size="sm" style={{ marginTop: 14 }}>Save policy</Button>
+      </Card>
+      <Card header="Notification preferences">
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
+          <thead><tr>
+            <th style={{ textAlign: "left", padding: "6px 0", color: t.textSec, fontWeight: 600 }}>Event</th>
+            {["In-app", "Email", "SMS"].map((c) => <th key={c} style={{ textAlign: "center", padding: "6px 0", color: t.textSec, fontWeight: 600 }}>{c}</th>)}
+          </tr></thead>
+          <tbody>
+            {["Rent due", "Payment received", "Maintenance update", "Agent escalation"].map((ev, i) => (
+              <tr key={ev} style={{ borderTop: `1px solid ${t.border}` }}>
+                <td style={{ padding: "10px 0" }}>{ev}</td>
+                {[0, 1, 2].map((c) => (
+                  <td key={c} style={{ textAlign: "center" }}>
+                    <input type="checkbox" defaultChecked={c < 2 || i < 2} style={{ width: 16, height: 16, accentColor: "var(--primary-600)" }} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+}
+
+/* -------- Owner Payouts (/payouts) -------- */
+export function PayoutsScreen() {
+  return (
+    <>
+      <SectionHeader title="Payouts" sub="Your net rental income and payout status." />
+      <Card bodyStyle={{ padding: 0 }}>
+        <Table
+          columns={[
+            { header: "Period", key: "period" },
+            { header: "Gross", key: "gross", numeric: true, align: "right" },
+            { header: "Mgmt fee", key: "fee", numeric: true, align: "right" },
+            { header: "Reserve", key: "reserve", numeric: true, align: "right" },
+            { header: "Net", key: "net", numeric: true, align: "right", render: (r) => <span className="tabular" style={{ fontWeight: 700 }}>{r.net}</span> },
+            { header: "Status", render: (r) => (<span style={{ display: "flex", alignItems: "center", gap: 8 }}><StatusPill status={r.status === "paid" ? "paid" : r.status === "failed" ? "failed" : "pending"} />{r.status === "failed" && <Button variant="ghost" size="sm">Retry</Button>}</span>) },
+          ]}
+          rows={payoutRows}
+        />
+      </Card>
+    </>
+  );
+}
+
+/* -------- Owner Reports (/reports) -------- */
+export function ReportsScreen({ onNavigate }) {
+  return (
+    <>
+      <SectionHeader title="Reports" sub="Owner statements and summaries." />
+      <Card bodyStyle={{ padding: 0 }}>
+        {ownerReports.map((r, i) => (
+          <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 20px", borderBottom: i < ownerReports.length - 1 ? `1px solid ${t.border}` : "none" }}>
+            <span style={{ width: 34, height: 34, borderRadius: 8, background: t.muted, display: "grid", placeItems: "center", color: t.textSec }}><Icon name="file-bar-chart" size={17} /></span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
+              <div style={{ fontSize: 12, color: t.textTer }}>{r.period} · sent {r.when}</div>
+            </div>
+            <Badge tone="muted">{r.type}</Badge>
+            <Button variant="ghost" size="sm" onClick={() => onNavigate?.("/reports/detail")}>View</Button>
+          </div>
+        ))}
+      </Card>
+    </>
+  );
+}
+
+/* -------- Applicant Status (/application/status) -------- */
+export function ApplicantStatusScreen() {
+  return (
+    <div style={{ maxWidth: 620, margin: "0 auto" }}>
+      <SectionHeader title="Application status" sub={application.unit} />
+      <Card>
+        <div style={{ textAlign: "center", padding: "10px 0 18px", borderBottom: `1px solid ${t.border}` }}>
+          <StatusPill status="pending" label="Under review" />
+          <div style={{ fontSize: 13, color: t.textSec, marginTop: 10 }}>We've received your application and screening fee. You'll hear back within 2–3 business days.</div>
+        </div>
+        <div style={{ display: "grid", gap: 4, marginTop: 14 }}>
+          {application.steps.map((s, i) => {
+            const done = i < 3;
+            return (
+              <div key={s.key} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px" }}>
+                <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700, background: done ? t.success : i === 3 ? t.primary : t.muted, color: done || i === 3 ? "#fff" : t.textTer }}>{done ? "✓" : i + 1}</span>
+                <span style={{ flex: 1, fontSize: 14, fontWeight: i === 3 ? 600 : 500, color: done ? t.textSec : i === 3 ? t.text : t.textTer }}>{s.label}</span>
+                {done && <span style={{ fontSize: 12, color: t.success }}>Done</span>}
+                {i === 3 && <Badge tone="primary">In review</Badge>}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* -------- Tenant Profile (/profile) -------- */
+export function ProfileScreen() {
+  return (
+    <div style={{ maxWidth: 620, margin: "0 auto" }}>
+      <SectionHeader title="Profile" sub="Your contact details and lease." />
+      <Card header="Contact" style={{ marginBottom: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          <Input label="Full name" defaultValue="Sarah Chen" />
+          <Input label="Email" defaultValue="sarah.chen@email.com" />
+          <Input label="Phone" defaultValue="(512) 555-0142" />
+          <Input label="Unit" defaultValue="Maple Court · 12B" />
+        </div>
+        <Button size="sm" style={{ marginTop: 14 }}>Save changes</Button>
+      </Card>
+    </div>
+  );
+}

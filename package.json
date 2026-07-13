@@ -1,0 +1,44 @@
+# DoorNexa UI Prototype
+
+**Status:** in progress, built in pieces (checkpoint-friendly).
+**Stack (matches production — non-negotiable per Suman):** React 18 + Tailwind CSS + shadcn/ui, Inter font.
+**Purpose:** a working, high-fidelity prototype the CRO/PM can review, then hand to **Claude Code + Opus 4.8** to carry into production without guessing.
+
+## How this maps to production
+
+| Prototype file | Production target (per DESIGN-SYSTEM.md) |
+|---|---|
+| `src/styles/tokens.css` | `app/globals.css` — CSS variables, light + dark |
+| `src/lib/tokens.js` | consumed by `tailwind.config.ts` theme (§15.2) |
+| `src/components/ui/*` | shadcn/ui primitives themed with the tokens |
+| `src/components/shell/*` | `app/(app)/layout.tsx` + `ShellNav.tsx` |
+| `src/components/agentic/*` | collections/hold-window/compliance patterns (§10) |
+| `src/pages/*` | persona home screens under `app/(app)/…` |
+| `src/data/*` | mock data mirrored from the production screen digest |
+
+## Source inputs (single source of truth)
+
+1. **DESIGN-SYSTEM.md** — tokens, components, agentic patterns. Authoritative.
+2. **The_Bible_BackLog_Persona_Journeys_UI.md** — personas, role nav, journeys = the skeleton.
+3. **DoorNexa_LLM_UI_digest** — the 75 production TSX screens (for accurate structure + mock data).
+
+## Build pieces (checkpoints)
+
+- [x] **Piece 1 — Foundation:** tokens (light/dark) + UI primitives (Button, Card, StatusPill, Badge, StatCard, Table, Input, Skeleton, EmptyState, SectionHeader).
+- [ ] **Piece 2 — Shell + role-based nav** (sidebar + topbar, switches per persona).
+- [ ] **Piece 3 — Persona homes** (Manager, Tenant, Owner, Applicant).
+- [ ] **Piece 4 — Agentic patterns** (hold-window countdown, stage pipeline, compliance badge).
+
+## Design rules enforced
+
+- Token-only styling — no literal hex/px in components.
+- Teal (`--ai-*`) reserved for AI/agent meaning only.
+- Never color-only status — always dot/icon + label.
+- Every interactive component: default / hover / focus-visible / disabled / loading.
+- WCAG AA focus ring (`--primary-600`, 2px, 2px offset); `prefers-reduced-motion` respected.
+
+## Run locally
+```bash
+npm install
+npm run dev
+```

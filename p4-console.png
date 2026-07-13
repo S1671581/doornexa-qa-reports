@@ -1,0 +1,19 @@
+# DoorNexa Prototype — 5-minute demo script
+
+Live URL (after deploy) or run locally: `npm install && npm run dev`
+
+## The flow to click through
+
+1. **Login** — enter any email + password → Sign in. (Type `wrong` as password to show the error state.)
+2. **MFA** — enter any 6 digits → Verify. You're in as the Manager (Mike). This shows security is built in from step one.
+3. **Manager dashboard** — KPIs, overdue tenants, and the **AI agent activity** card with green "FDCPA + Fair Housing ✓" compliance badges. Point out: the agent is already working, and every action is compliance-checked.
+4. **Collections** (left nav) — the centerpiece. The **live countdown ring**: "Agent will send a demand letter in 4:xx." Click **Why?** to show the reasoning. Click any **compliance badge** → the drawer slides in showing the original aggressive draft rewritten into a compliant one. This is the "we won't get sued" story.
+5. **Counsel** — per-state legal certification. The agent only acts autonomously in fully signed-off states. This is the legal moat.
+6. **Portfolio → View** — property detail with lease/payment/maintenance history tabs. **Import CSV** → show the dry-run: valid/invalid counts + row errors before anything saves.
+7. **Switch persona** (top-left workspace switcher) → **Sarah (Tenant)**: big balance, Pay rent, the AI **Assistant** (ask about balance; it hands payment-plan requests to a human). → **Privacy**: data export + deletion (GDPR/CCPA).
+8. **Switch to Rich (Owner)** → Payouts + a clean **P&L statement**.
+9. **Switch to Jen (Applicant)** → the link-first FCRA application flow.
+10. **Theme toggle** (top-right) → show it works in dark mode too.
+
+## The one-liner
+"It's the real production stack — React, the actual design system, real data shapes — so Claude Code can carry this straight into production instead of guessing."

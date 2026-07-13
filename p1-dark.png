@@ -1,0 +1,47 @@
+/*
+ * Route resolver — maps a route string to its screen component.
+ * Single place that knows the full screen map, so the shell stays dumb.
+ */
+import React from "react";
+import { PERSONAS } from "../lib/nav-registry.js";
+import { HomeForRole } from "./PersonaHomes.jsx";
+import { CollectionsConsole } from "./CollectionsConsole.jsx";
+import { PayRentScreen, TenantMaintenanceScreen, AssistantScreen } from "./TenantScreens.jsx";
+import { PortfolioScreen, ManagerMaintenanceScreen, ScreeningScreen, PaymentsScreen } from "./ManagerScreens.jsx";
+import {
+  NotificationsScreen, SettingsScreen, PayoutsScreen, ReportsScreen,
+  ApplicantStatusScreen, ProfileScreen,
+} from "./SharedScreens.jsx";
+import { PropertyDetailScreen, LeaseDetailScreen, CounselConsoleScreen } from "./DetailScreens.jsx";
+import { CsvImportScreen } from "./CsvImportScreen.jsx";
+import { PnlStatementScreen, PrivacyScreen } from "./FinalScreens.jsx";
+
+const SCREENS = {
+  "/collections": CollectionsConsole,
+  "/pay-rent": PayRentScreen,
+  "/tenant/maintenance": TenantMaintenanceScreen,
+  "/assistant": AssistantScreen,
+  "/portfolio": PortfolioScreen,
+  "/maintenance": ManagerMaintenanceScreen,
+  "/screening": ScreeningScreen,
+  "/payments": PaymentsScreen,
+  "/notifications": NotificationsScreen,
+  "/settings": SettingsScreen,
+  "/payouts": PayoutsScreen,
+  "/reports": ReportsScreen,
+  "/application/status": ApplicantStatusScreen,
+  "/profile": ProfileScreen,
+  "/properties/detail": PropertyDetailScreen,
+  "/leases/detail": LeaseDetailScreen,
+  "/counsel": CounselConsoleScreen,
+  "/properties/import": CsvImportScreen,
+  "/reports/detail": PnlStatementScreen,
+  "/privacy": PrivacyScreen,
+};
+
+export function ScreenForRoute({ role, route, onNavigate }) {
+  if (route === PERSONAS[role].home) return <HomeForRole role={role} onNavigate={onNavigate} />;
+  const Screen = SCREENS[route];
+  if (Screen) return <Screen onNavigate={onNavigate} />;
+  return <HomeForRole role={role} onNavigate={onNavigate} />;
+}

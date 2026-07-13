@@ -1,0 +1,89 @@
+/*
+ * Collections Console (Piece 4) — the manager's /collections screen.
+ * The agent's operating surface: pending hold-window action (trust centerpiece),
+ * the focused case's stage pipeline + activity timeline, and the active-case list.
+ */
+import React from "react";
+import { t } from "../lib/tokens.js";
+import { Card, StatusPill, Badge, Table, SectionHeader, Button } from "../components/ui/index.jsx";
+import { Icon } from "../components/ui/Icon.jsx";
+import {
+  StagePipeline, HoldWindowCard, ComplianceDrawer, AgentTimeline, AgenticKeyframes,
+} from "../components/agentic/index.jsx";
+import { STAGES, holdWindow, collectionsCases, complianceReview, caseTimeline } from "../data/mock.js";
+
+const riskColor = { high: "delinquent", med: "overdue", low: "paid" };
+
+export function CollectionsConsole() {
+  const [drawer, setDrawer] = React.useState(false);
+
+  return (
+    <>
+      <AgenticKeyframes />
+      <SectionHeader
+        title="Collections"
+        sub="What the agent is doing, and where you can step in. Every action is compliance-reviewed and cancellable."
+        action={<Badge tone="ai">Agent active</Badge>}
+      />
+
+      {/* Trust centerpiece: pending hold-window action */}
+      <div style={{ marginBottom: 18 }}>
+        <HoldWindowCard data={holdWindow} onEdit={() => {}} onCancel={() => {}} />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: 16, alignItems: "start", marginBottom: 18 }}>
+        {/* Focused case: pipeline + timeline */}
+        <Card header={<span style={{ display: "flex", alignItems: "center", gap: 10 }}>Case · Amara Okafor <Badge tone="muted">Cedar Point · 7D</Badge></span>}>
+          <div style={{ padding: "6px 4px 22px" }}>
+            <StagePipeline stages={STAGES} currentKey="demand_letter" />
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".04em", textTransform: "uppercase", color: t.textTer, margin: "6px 0 14px", borderTop: `1px solid ${t.border}`, paddingTop: 16 }}>
+            Activity timeline
+          </div>
+          <AgentTimeline items={caseTimeline} onOpenCompliance={() => setDrawer(true)} />
+        </Card>
+
+        {/* Right: escalation + cost guardrail */}
+        <div style={{ display: "grid", gap: 16 }}>
+          <Card ai header={<span style={{ display: "flex", alignItems: "center", gap: 8 }}><Icon name="sparkles" size={16} /> Needs your decision</span>}>
+            <div style={{ fontSize: 13.5, fontWeight: 600, color: t.text }}>Demand letter — Amara Okafor</div>
+            <div style={{ fontSize: 13, color: t.textSec, marginTop: 4 }}>The agent drafted a demand letter and paused for approval (legal action always needs a human).</div>
+            <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+              <Button size="sm" style={{ flex: 1 }}>Approve</Button>
+              <Button variant="secondary" size="sm">Edit</Button>
+              <Button variant="ghost" size="sm">Take over</Button>
+            </div>
+          </Card>
+
+          <Card header="Run cost guardrail">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <span style={{ fontSize: 13, color: t.textSec }}>This case</span>
+              <span className="tabular" style={{ fontSize: 20, fontWeight: 700 }}>$0.13</span>
+            </div>
+            <div style={{ height: 8, background: t.muted, borderRadius: t.rfull, overflow: "hidden", margin: "10px 0 6px" }}>
+              <div style={{ width: "26%", height: "100%", background: t.ai }} />
+            </div>
+            <div style={{ fontSize: 12, color: t.textTer }}>26% of the $0.50 hard cap. The agent stops and escalates if it hits the cap.</div>
+          </Card>
+        </div>
+      </div>
+
+      {/* Active cases list */}
+      <Card header={<span style={{ display: "flex", alignItems: "center", gap: 10 }}>Active cases <Badge tone="muted">{collectionsCases.length}</Badge></span>} bodyStyle={{ padding: 0 }}>
+        <Table
+          columns={[
+            { header: "Tenant", key: "tenant", render: (r) => (<div><div style={{ fontWeight: 600 }}>{r.tenant}</div><div style={{ fontSize: 12, color: t.textTer }}>Unit {r.unit}</div></div>) },
+            { header: "Balance", key: "balance", numeric: true, align: "right" },
+            { header: "Days", key: "daysPastDue", numeric: true, align: "right" },
+            { header: "Stage", render: (r) => <Badge tone="primary">{STAGES.find((s) => s.key === r.stage)?.label || r.stage}</Badge> },
+            { header: "Next action", render: (r) => (<span style={{ display: "flex", alignItems: "center", gap: 8 }}>{r.nextAction}{r.countdown !== "—" && <span className="tabular" style={{ fontSize: 12, color: t.ai, fontWeight: 600 }}>{r.countdown}</span>}</span>) },
+            { header: "Risk", render: (r) => <StatusPill status={riskColor[r.risk]} label={r.risk} dot /> },
+          ]}
+          rows={collectionsCases}
+        />
+      </Card>
+
+      <ComplianceDrawer open={drawer} onClose={() => setDrawer(false)} review={complianceReview} />
+    </>
+  );
+}

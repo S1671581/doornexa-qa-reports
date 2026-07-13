@@ -1,0 +1,157 @@
+/*
+ * Manager inner screens: Portfolio, Maintenance ops, Screening review, Payments.
+ * Routes: /portfolio · /maintenance · /screening · /payments
+ */
+import React from "react";
+import { t } from "../lib/tokens.js";
+import { Card, Button, Badge, StatusPill, Table, StatCard, Input, SectionHeader } from "../components/ui/index.jsx";
+import { Icon } from "../components/ui/Icon.jsx";
+import { FilterableTable } from "../components/ui/FilterableTable.jsx";
+import { properties, maintenanceTickets, screeningReview } from "../data/mock.js";
+
+const grid = (min) => ({ display: "grid", gridTemplateColumns: `repeat(auto-fit,minmax(${min}px,1fr))`, gap: 14 });
+
+/* -------- Portfolio (/portfolio) -------- */
+export function PortfolioScreen({ onNavigate }) {
+  return (
+    <>
+      <SectionHeader
+        title="Portfolio"
+        sub="Your properties and units."
+        action={<Button icon={<Icon name="building-2" size={16} />}>Add property</Button>}
+      />
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 200 }}><Input placeholder="Search properties…" /></div>
+        <Button variant="secondary" icon={<Icon name="file-text" size={15} />} onClick={() => onNavigate?.("/properties/import")}>Import CSV</Button>
+      </div>
+      <Card bodyStyle={{ padding: 0 }}>
+        <Table
+          columns={[
+            { header: "Property", key: "name", render: (r) => (<div><div style={{ fontWeight: 600 }}>{r.name}</div><div style={{ fontSize: 12, color: t.textTer }}>{r.address}</div></div>) },
+            { header: "Type", render: (r) => <Badge tone="muted">{r.type}</Badge> },
+            { header: "Units", key: "units", numeric: true, align: "right" },
+            { header: "Occupied", numeric: true, align: "right", render: (r) => <span className="tabular">{r.occupied}/{r.units}</span> },
+            { header: "Status", render: (r) => <StatusPill status="paid" label="Active" /> },
+            { header: "", render: () => <Button variant="ghost" size="sm" onClick={() => onNavigate?.("/properties/detail")}>View</Button> },
+          ]}
+          rows={properties}
+        />
+      </Card>
+    </>
+  );
+}
+
+/* -------- Maintenance ops (/maintenance) -------- */
+export function ManagerMaintenanceScreen() {
+  const emergencies = maintenanceTickets.filter((m) => m.emergency && m.status !== "resolved");
+  return (
+    <>
+      <SectionHeader title="Maintenance" sub="Triage tickets and assign work." />
+      {emergencies.length > 0 && (
+        <div style={{
+          display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", marginBottom: 16,
+          background: t.dangerBg, border: `1px solid color-mix(in srgb, ${t.danger} 30%, transparent)`, borderRadius: t.rlg,
+        }}>
+          <span style={{ width: 34, height: 34, borderRadius: 8, background: t.danger, color: "#fff", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <Icon name="bell" size={18} />
+          </span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: t.danger }}>{emergencies.length} emergency ticket{emergencies.length > 1 ? "s" : ""} need attention</div>
+            <div style={{ fontSize: 13, color: t.textSec }}>{emergencies.map((e) => `${e.title} (${e.unit})`).join(" · ")}</div>
+          </div>
+          <Button variant="destructive" size="sm">Review now</Button>
+        </div>
+      )}
+      <Card bodyStyle={{ padding: 0 }}>
+        <FilterableTable
+          filterKey="unit"
+          filterLabel="All units"
+          pageSize={6}
+          columns={[
+            { header: "Ticket", key: "title", render: (r) => (<div style={{ display: "flex", alignItems: "center", gap: 8 }}>{r.emergency && <span style={{ width: 8, height: 8, borderRadius: "50%", background: t.danger }} />}<div><div style={{ fontWeight: 600 }}>{r.title}</div><div style={{ fontSize: 12, color: t.textTer }}>{r.id} · {r.tenant}</div></div></div>) },
+            { header: "Unit", key: "unit" },
+            { header: "Priority", render: (r) => <Badge tone={r.emergency ? "primary" : "muted"}>{r.priority}</Badge> },
+            { header: "Age", key: "when" },
+            { header: "Status", render: (r) => <StatusPill status={r.status === "resolved" ? "paid" : r.status === "in_progress" ? "pending" : "overdue"} label={r.status.replace("_", " ")} /> },
+            { header: "", render: () => <Button variant="ghost" size="sm">Assign</Button> },
+          ]}
+          rows={maintenanceTickets}
+        />
+      </Card>
+    </>
+  );
+}
+
+/* -------- Screening review (/screening) -------- */
+export function ScreeningScreen() {
+  const r = screeningReview;
+  const tone = r.recommendation === "Approve" ? "paid" : r.recommendation === "Decline" ? "failed" : "pending";
+  return (
+    <div style={{ maxWidth: 720, margin: "0 auto" }}>
+      <SectionHeader title="Screening review" sub={`${r.applicant} · ${r.unit}`} />
+      <Card style={{ marginBottom: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 16, borderBottom: `1px solid ${t.border}` }}>
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".04em", textTransform: "uppercase", color: t.textSec }}>Recommendation</div>
+            <div style={{ fontSize: 24, fontWeight: 700, marginTop: 2 }}>{r.recommendation}</div>
+          </div>
+          <StatusPill status={tone} label={r.recommendation} />
+        </div>
+        <div style={{ ...grid(160), margin: "16px 0" }}>
+          <StatCard label="Annual income" value={r.income} />
+          <StatCard label="Income-to-rent" value={r.ratio} />
+        </div>
+        <div style={{ display: "grid", gap: 8 }}>
+          {r.factors.map((f) => (
+            <div key={f.label} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: t.r, background: t.muted }}>
+              <Icon name={f.ok ? "clipboard-check" : "circle-dot"} size={16} style={{ color: f.ok ? t.success : t.warning }} />
+              <span style={{ flex: 1, fontSize: 13.5, fontWeight: 500 }}>{f.label}</span>
+              <span style={{ fontSize: 13, color: t.textSec }}>{f.value}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
+          <Button style={{ flex: 1 }}>Approve</Button>
+          <Button variant="secondary">Approve with conditions</Button>
+          <Button variant="destructive">Decline</Button>
+        </div>
+        <p style={{ fontSize: 11.5, color: t.textTer, marginTop: 12, marginBottom: 0, display: "flex", gap: 6, alignItems: "flex-start" }}>
+          <Icon name="clipboard-check" size={14} style={{ marginTop: 1, flexShrink: 0 }} />
+          Declining triggers an FCRA-compliant adverse-action notice with a free report copy. No protected-class data is used in this decision.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+/* -------- Payments (/payments) -------- */
+export function PaymentsScreen() {
+  return (
+    <>
+      <SectionHeader title="Payments" sub="Rent collection across the portfolio." />
+      <div style={{ ...grid(180), marginBottom: 16 }}>
+        <StatCard label="Collected MTD" value="$48,250" delta="12%" deltaDir="up" sub="vs last mo" />
+        <StatCard label="Outstanding" value="$9,945" delta="8%" deltaDir="down" sub="7 tenants" />
+        <StatCard label="Autopay adoption" value="61%" delta="4%" deltaDir="up" sub="of tenants" />
+        <StatCard label="Failed payments" value="2" sub="need retry" />
+      </div>
+      <Card bodyStyle={{ padding: 0 }}>
+        <Table
+          columns={[
+            { header: "Tenant", key: "tenant" },
+            { header: "Property", key: "property" },
+            { header: "Amount", key: "amount", numeric: true, align: "right" },
+            { header: "When", key: "when" },
+            { header: "Status", render: (r) => <StatusPill status={r.status} /> },
+          ]}
+          rows={[
+            { tenant: "Marcus Reid", property: "Maple Court · 4A", amount: "$1,850", when: "Today", status: "paid" },
+            { tenant: "Sarah Chen", property: "Maple Court · 12B", amount: "$1,850", when: "Overdue 3d", status: "overdue" },
+            { tenant: "Nina Rao", property: "Cedar Point · 2C", amount: "$1,600", when: "Failed", status: "failed" },
+            { tenant: "Leo Martins", property: "Birch Terrace · 1B", amount: "$975", when: "Overdue 5d", status: "overdue" },
+          ]}
+        />
+      </Card>
+    </>
+  );
+}

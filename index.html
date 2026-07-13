@@ -1,0 +1,150 @@
+/*
+ * Detail + counsel screens: Property detail (history tabs), Lease detail (fees),
+ * Counsel certification & dependency tracker.
+ * Routes: /properties/:id · /leases/:id · /counsel
+ */
+import React from "react";
+import { t } from "../lib/tokens.js";
+import { Card, Button, Badge, StatusPill, Table, StatCard, SectionHeader } from "../components/ui/index.jsx";
+import { Icon } from "../components/ui/Icon.jsx";
+import { propertyDetail, leaseDetail, counselRetainedAt, counselStats, counselRows } from "../data/mock.js";
+
+const grid = (min) => ({ display: "grid", gridTemplateColumns: `repeat(auto-fit,minmax(${min}px,1fr))`, gap: 14 });
+const payTone = (s) => (s === "paid" || s === "active" || s === "resolved" ? "paid" : s === "failed" ? "failed" : s === "overdue" ? "overdue" : "pending");
+
+/* -------- Property detail (/properties/:id) -------- */
+export function PropertyDetailScreen({ onNavigate }) {
+  const p = propertyDetail;
+  const [tab, setTab] = React.useState("leases");
+  const tabs = [
+    { key: "leases", label: `Leases (${p.leases.length})` },
+    { key: "payments", label: `Payments (${p.payments.length})` },
+    { key: "maintenance", label: `Maintenance (${p.maintenance.length})` },
+  ];
+  return (
+    <>
+      <button onClick={() => onNavigate?.("/portfolio")} style={{ background: "none", border: "none", color: t.textSec, cursor: "pointer", fontSize: 13, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6, marginBottom: 10, padding: 0 }}>
+        <Icon name="chevron-down" size={15} style={{ transform: "rotate(90deg)" }} /> Portfolio
+      </button>
+      <SectionHeader
+        title={p.name}
+        sub={`${p.address} · ${p.type}`}
+        action={<Button variant="secondary" icon={<Icon name="building-2" size={16} />}>Edit property</Button>}
+      />
+      <div style={{ ...grid(170), marginBottom: 16 }}>
+        <StatCard label="Leases" value={String(p.financial.leaseCount)} />
+        <StatCard label="Monthly rent" value={p.financial.monthlyRent} sub="active leases" />
+        <StatCard label="Collected" value={p.financial.paymentsCollected} sub="all time" />
+        <StatCard label="Open tickets" value={String(p.financial.openTickets)} />
+      </div>
+
+      <Card bodyStyle={{ padding: 0 }}>
+        <div style={{ display: "flex", gap: 4, padding: "10px 14px", borderBottom: `1px solid ${t.border}` }}>
+          {tabs.map((tb) => (
+            <button key={tb.key} onClick={() => setTab(tb.key)} style={{
+              padding: "7px 14px", borderRadius: t.r, border: "none", cursor: "pointer", fontFamily: "inherit",
+              fontSize: 13, fontWeight: 600,
+              background: tab === tb.key ? t.primary50 : "transparent",
+              color: tab === tb.key ? t.primary : t.textSec,
+            }}>{tb.label}</button>
+          ))}
+        </div>
+        <div style={{ padding: 4 }}>
+          {tab === "leases" && (
+            <Table columns={[
+              { header: "Tenant", key: "tenant", render: (r) => (<div><div style={{ fontWeight: 600 }}>{r.tenant}</div><div style={{ fontSize: 12, color: t.textTer }}>Unit {r.unit} · {r.id}</div></div>) },
+              { header: "Rent", key: "rent", numeric: true, align: "right" },
+              { header: "Term", render: (r) => <span style={{ fontSize: 12.5, color: t.textSec }}>{r.start} – {r.end}</span> },
+              { header: "Status", render: (r) => <StatusPill status={payTone(r.status)} label={r.status} /> },
+            ]} rows={p.leases} />
+          )}
+          {tab === "payments" && (
+            <Table columns={[
+              { header: "Tenant", key: "tenant" },
+              { header: "Amount", key: "amount", numeric: true, align: "right" },
+              { header: "Date", key: "date" },
+              { header: "Status", render: (r) => <StatusPill status={payTone(r.status)} /> },
+            ]} rows={p.payments} />
+          )}
+          {tab === "maintenance" && (
+            <Table columns={[
+              { header: "Ticket", key: "title", render: (r) => (<div><div style={{ fontWeight: 600 }}>{r.title}</div><div style={{ fontSize: 12, color: t.textTer }}>{r.id}</div></div>) },
+              { header: "Age", key: "date" },
+              { header: "Status", render: (r) => <StatusPill status={payTone(r.status)} label={r.status} /> },
+            ]} rows={p.maintenance} />
+          )}
+        </div>
+      </Card>
+    </>
+  );
+}
+
+/* -------- Lease detail (/leases/:id) -------- */
+export function LeaseDetailScreen({ onNavigate }) {
+  const l = leaseDetail;
+  return (
+    <>
+      <button onClick={() => onNavigate?.("/portfolio")} style={{ background: "none", border: "none", color: t.textSec, cursor: "pointer", fontSize: 13, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6, marginBottom: 10, padding: 0 }}>
+        <Icon name="chevron-down" size={15} style={{ transform: "rotate(90deg)" }} /> Portfolio
+      </button>
+      <SectionHeader title={`Lease · ${l.tenant}`} sub={l.unit} action={<StatusPill status="paid" label="Active" />} />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 16, alignItems: "start" }}>
+        <Card header="Terms">
+          <DRow k="Rent" v={l.rent} />
+          <DRow k="Deposit" v={l.deposit} />
+          <DRow k="Start" v={l.start} />
+          <DRow k="End" v={l.end} last />
+        </Card>
+        <Card header={<span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>Fees <Button variant="ghost" size="sm">Add fee</Button></span>} bodyStyle={{ padding: 0 }}>
+          <Table columns={[
+            { header: "Fee", key: "name" },
+            { header: "Type", render: (r) => <Badge tone="muted">{r.type}</Badge> },
+            { header: "Cadence", key: "cadence" },
+            { header: "Amount", key: "amount", numeric: true, align: "right" },
+          ]} rows={l.fees} />
+        </Card>
+      </div>
+    </>
+  );
+}
+
+/* -------- Counsel certification tracker (/counsel) -------- */
+export function CounselConsoleScreen() {
+  const regimePill = (s) => <StatusPill status={s === "signed" ? "paid" : s === "pending" ? "pending" : "overdue"} label={s} dot />;
+  return (
+    <>
+      <SectionHeader title="Counsel status" sub={`Legal certification per state. Counsel retained ${counselRetainedAt}. No tenant data shown.`} />
+      <div style={{ ...grid(170), marginBottom: 16 }}>
+        <StatCard label="Launch states" value={String(counselStats.total)} />
+        <StatCard label="Fully signed off" value={String(counselStats.fullySignedOff)} sub="live-gated ready" />
+        <StatCard label="Pending" value={String(counselStats.pending)} sub="draft-only" />
+        <StatCard label="Expired" value={String(counselStats.expired)} sub="needs re-sign" />
+      </div>
+      <Card header="Per-state certification — FDCPA / FCRA / Fair Housing / TCPA" bodyStyle={{ padding: 0 }}>
+        <Table columns={[
+          { header: "State", key: "state", render: (r) => (<div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ fontWeight: 700 }}>{r.state}</span><Badge tone="muted">{r.version}</Badge></div>) },
+          { header: "FDCPA", render: (r) => regimePill(r.fdcpa) },
+          { header: "FCRA", render: (r) => regimePill(r.fcra) },
+          { header: "Fair Housing", render: (r) => regimePill(r.fh) },
+          { header: "TCPA", render: (r) => regimePill(r.tcpa) },
+          { header: "Agent status", render: (r) => r.buildable === "live"
+            ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: t.ai }}><Icon name="sparkles" size={13} /> Live-gated</span>
+            : <span style={{ fontSize: 12, fontWeight: 600, color: t.textTer }}>Draft-only</span> },
+        ]} rows={counselRows} />
+      </Card>
+      <div style={{ marginTop: 12, padding: 12, background: t.ai50, borderRadius: t.r, fontSize: 12.5, color: t.ai800, display: "flex", gap: 8 }}>
+        <Icon name="clipboard-check" size={16} style={{ flexShrink: 0 }} />
+        <span>The collections and voice agents only take autonomous action in states that are fully signed off (live-gated). Draft-only states can be prepared but the agent stays paused until counsel signs off.</span>
+      </div>
+    </>
+  );
+}
+
+function DRow({ k, v, last }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "9px 0", borderBottom: last ? "none" : `1px solid ${t.border}` }}>
+      <span style={{ fontSize: 13, color: t.textSec }}>{k}</span>
+      <span style={{ fontSize: 13, fontWeight: 600 }}>{v}</span>
+    </div>
+  );
+}

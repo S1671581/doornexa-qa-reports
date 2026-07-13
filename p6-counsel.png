@@ -1,0 +1,140 @@
+/*
+ * Tenant inner screens: Pay Rent, Maintenance submission, Assistant chat.
+ * Routes: /pay-rent · /tenant/maintenance · /assistant
+ */
+import React from "react";
+import { t } from "../lib/tokens.js";
+import { Card, Button, Badge, StatusPill, Input, SectionHeader, EmptyState } from "../components/ui/index.jsx";
+import { Icon } from "../components/ui/Icon.jsx";
+import { payRent, maintenanceTickets, assistantThread } from "../data/mock.js";
+
+/* -------- Pay Rent (/pay-rent) -------- */
+export function PayRentScreen() {
+  const [method, setMethod] = React.useState(payRent.methods.find((m) => m.default)?.id);
+  const [autopay, setAutopay] = React.useState(false);
+  return (
+    <div style={{ maxWidth: 620, margin: "0 auto" }}>
+      <SectionHeader title="Pay rent" sub={`Balance due ${payRent.dueDate}`} />
+      <Card>
+        <div style={{ textAlign: "center", padding: "6px 0 18px", borderBottom: `1px solid ${t.border}` }}>
+          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".04em", textTransform: "uppercase", color: t.textSec }}>Amount due</div>
+          <div className="tabular" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1.1, marginTop: 4 }}>{payRent.balance}</div>
+          <div style={{ marginTop: 8 }}><StatusPill status="overdue" label={`Due ${payRent.dueDate}`} /></div>
+        </div>
+
+        <div style={{ padding: "18px 0" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>Payment method</div>
+          <div style={{ display: "grid", gap: 8 }}>
+            {payRent.methods.map((m) => (
+              <button key={m.id} onClick={() => setMethod(m.id)} style={{
+                display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: t.r, cursor: "pointer",
+                background: method === m.id ? t.primary50 : t.surface,
+                border: `1px solid ${method === m.id ? t.primary : t.border}`, fontFamily: "inherit", textAlign: "left",
+              }}>
+                <span style={{ width: 34, height: 24, borderRadius: 5, background: t.muted, display: "grid", placeItems: "center", color: t.textSec }}>
+                  <Icon name="credit-card" size={16} />
+                </span>
+                <span style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>{m.label}</span>
+                {m.kind === "ach" && <Badge tone="ai">No surcharge</Badge>}
+                {method === m.id && <Icon name="clipboard-check" size={18} style={{ color: t.primary }} />}
+              </button>
+            ))}
+          </div>
+          <button style={{ marginTop: 10, background: "none", border: "none", color: t.primary, cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}>
+            <Icon name="credit-card" size={15} /> Add a payment method
+          </button>
+        </div>
+
+        <div style={{ padding: "14px 0", borderTop: `1px solid ${t.border}`, display: "flex", justifyContent: "space-between", fontSize: 13, color: t.textSec }}>
+          <span>Card surcharge</span><span className="tabular">{payRent.surcharge}</span>
+        </div>
+
+        <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", cursor: "pointer" }}>
+          <input type="checkbox" checked={autopay} onChange={(e) => setAutopay(e.target.checked)} style={{ width: 16, height: 16, accentColor: "var(--primary-600)" }} />
+          <span style={{ fontSize: 13.5 }}>Turn on autopay for future rent</span>
+        </label>
+
+        <Button size="lg" style={{ width: "100%", marginTop: 10 }}>Pay {payRent.balance}</Button>
+        <p style={{ fontSize: 11.5, color: t.textTer, textAlign: "center", marginTop: 10, marginBottom: 0 }}>
+          Card and bank details are handled by Stripe. DoorNexa never stores your numbers.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+/* -------- Tenant Maintenance (/tenant/maintenance) -------- */
+export function TenantMaintenanceScreen() {
+  const [photos, setPhotos] = React.useState(2);
+  const mine = maintenanceTickets.filter((m) => m.tenant === "Sarah Chen");
+  return (
+    <div style={{ maxWidth: 720, margin: "0 auto" }}>
+      <SectionHeader title="Maintenance" sub="Report an issue and track its status." />
+      <Card header="New request" style={{ marginBottom: 16 }}>
+        <div style={{ display: "grid", gap: 14 }}>
+          <Input label="What's wrong?" placeholder="e.g. Kitchen faucet leaking" required />
+          <label style={{ display: "block" }}>
+            <span style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Description</span>
+            <textarea placeholder="Add any detail that helps the technician." style={{ width: "100%", minHeight: 80, padding: "10px 12px", fontSize: 14, fontFamily: "inherit", border: `1px solid ${t.border}`, borderRadius: t.r, resize: "vertical", background: t.surface, color: t.text }} />
+          </label>
+          <div>
+            <span style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Photos <span style={{ color: t.textTer, fontWeight: 400 }}>({photos}/3, 10MB each)</span></span>
+            <div style={{ display: "flex", gap: 8 }}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} style={{
+                  width: 74, height: 74, borderRadius: t.r, display: "grid", placeItems: "center",
+                  border: `1px ${i < photos ? "solid" : "dashed"} ${i < photos ? t.border : t.textTer}`,
+                  background: i < photos ? t.muted : "transparent", color: t.textTer,
+                }}>
+                  {i < photos ? <Icon name="file-text" size={20} /> : <span style={{ fontSize: 22 }}>+</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+          <Button style={{ justifySelf: "start" }}>Submit request</Button>
+        </div>
+      </Card>
+
+      <Card header="Your requests" bodyStyle={{ padding: 0 }}>
+        {mine.length === 0 ? <EmptyState title="No requests yet" /> : mine.map((m, i) => (
+          <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 20px", borderBottom: i < mine.length - 1 ? `1px solid ${t.border}` : "none" }}>
+            <span style={{ width: 34, height: 34, borderRadius: 8, background: t.muted, display: "grid", placeItems: "center", color: t.textSec }}><Icon name="wrench" size={17} /></span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{m.title}</div>
+              <div style={{ fontSize: 12, color: t.textTer }}>{m.id} · {m.when}</div>
+            </div>
+            <StatusPill status={m.status === "resolved" ? "paid" : m.status === "in_progress" ? "pending" : "overdue"} label={m.status.replace("_", " ")} />
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+/* -------- Assistant (/assistant) -------- */
+export function AssistantScreen() {
+  return (
+    <div style={{ maxWidth: 720, margin: "0 auto", height: "100%", display: "flex", flexDirection: "column" }}>
+      <SectionHeader title="Assistant" sub="Ask about your balance, lease, or payments." />
+      <Card ai style={{ flex: 1, display: "flex", flexDirection: "column" }} bodyStyle={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
+        {assistantThread.map((m, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>
+            <div style={{ maxWidth: "80%", display: "flex", gap: 8, flexDirection: m.role === "user" ? "row-reverse" : "row" }}>
+              {m.role === "assistant" && <span style={{ width: 28, height: 28, borderRadius: "50%", background: t.ai50, color: t.ai800, display: "grid", placeItems: "center", flexShrink: 0 }}><Icon name="sparkles" size={15} /></span>}
+              <div style={{
+                padding: "10px 14px", fontSize: 13.5, lineHeight: 1.5,
+                borderRadius: m.role === "user" ? "14px 14px 4px 14px" : "14px 14px 14px 4px",
+                background: m.role === "user" ? t.primary : t.muted,
+                color: m.role === "user" ? "#fff" : t.text,
+              }}>{m.text}</div>
+            </div>
+          </div>
+        ))}
+        <div style={{ marginTop: "auto", display: "flex", gap: 8, paddingTop: 12, borderTop: `1px solid ${t.border}` }}>
+          <input placeholder="Ask a question…" style={{ flex: 1, height: 42, padding: "0 14px", fontSize: 14, fontFamily: "inherit", border: `1px solid ${t.border}`, borderRadius: t.rfull, background: t.surface, color: t.text }} />
+          <Button variant="ai" style={{ borderRadius: "var(--radius-full)" }} icon={<Icon name="sparkles" size={16} />}>Send</Button>
+        </div>
+      </Card>
+    </div>
+  );
+}

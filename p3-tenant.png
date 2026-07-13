@@ -1,0 +1,273 @@
+/*
+ * Persona home screens (Piece 3). Each renders inside AppShell's <main>.
+ * Manager → /dashboard · Tenant → /home · Owner → /portfolio · Applicant → /application
+ * Data from src/data/mock.js (production-shaped). Every surface uses Piece-1 primitives.
+ */
+import React from "react";
+import { t } from "../lib/tokens.js";
+import {
+  Card, StatCard, StatusPill, Badge, Table, Button, SectionHeader, EmptyState,
+} from "../components/ui/index.jsx";
+import { Icon } from "../components/ui/Icon.jsx";
+import { FilterableTable } from "../components/ui/FilterableTable.jsx";
+import {
+  managerKpis, overdueRows, aging, agentActivity, pendingAction,
+  tenantAccount, tenantActivity, ownerKpis, payoutRows, application,
+} from "../data/mock.js";
+
+const grid = (min) => ({ display: "grid", gridTemplateColumns: `repeat(auto-fit,minmax(${min}px,1fr))`, gap: 14 });
+
+/* ============ MANAGER — Dashboard (P-Mike) ============ */
+export function ManagerHome({ onNavigate }) {
+  return (
+    <>
+      <SectionHeader
+        title="Dashboard"
+        sub="Portfolio health, overdue tenants, and what the collections agent is doing right now."
+        action={<Button icon={<Icon name="building-2" size={16} />} onClick={() => onNavigate?.("/portfolio")}>View portfolio</Button>}
+      />
+
+      <div style={{ ...grid(180), marginBottom: 16 }}>
+        {managerKpis.map((k) => <StatCard key={k.label} {...k} />)}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 16, alignItems: "start" }}>
+        {/* Overdue */}
+        <Card
+          header={<span style={{ display: "flex", alignItems: "center", gap: 10 }}>Overdue tenants <Badge tone="muted">{overdueRows.length}</Badge></span>}
+          bodyStyle={{ padding: 0 }}
+        >
+          <FilterableTable
+            filterKey="property"
+            filterLabel="All locations"
+            pageSize={5}
+            columns={[
+              { header: "Tenant", key: "tenant", render: (r) => (<div><div style={{ fontWeight: 600 }}>{r.tenant}</div><div style={{ fontSize: 12, color: t.textTer }}>{r.property} · {r.unit}</div></div>) },
+              { header: "Balance", key: "outstanding", numeric: true, align: "right" },
+              { header: "Days", key: "days", numeric: true, align: "right" },
+              { header: "Status", render: (r) => <StatusPill status={r.status} /> },
+            ]}
+            rows={overdueRows}
+          />
+          <div style={{ padding: 14, borderTop: `1px solid ${t.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 13, color: t.textSec }}>Select rows to send bulk reminders (consent-gated).</span>
+            <Button variant="secondary" size="sm" icon={<Icon name="bell" size={15} />}>Send reminders</Button>
+          </div>
+        </Card>
+
+        {/* Right column: agent activity + aging */}
+        <div style={{ display: "grid", gap: 16 }}>
+          <Card ai header={<span style={{ display: "flex", alignItems: "center", gap: 8 }}><Icon name="sparkles" size={16} /> Agent activity</span>}>
+            <div style={{ display: "grid", gap: 12 }}>
+              {agentActivity.map((a) => (
+                <div key={a.id} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                  <span style={{ width: 30, height: 30, borderRadius: 8, background: t.ai50, color: t.ai800, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                    <Icon name={a.channel === "SMS" ? "bell" : "file-text"} size={15} />
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, color: t.text }}>{a.action}</div>
+                    <div style={{ fontSize: 12, color: t.textTer, marginTop: 2 }}>
+                      {a.tenant} · {a.when} · <span className="tabular">{a.cost}</span>
+                    </div>
+                    {a.compliant && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginTop: 5, fontSize: 11, fontWeight: 600, color: t.ai, background: t.ai50, padding: "2px 8px", borderRadius: t.rfull }}>
+                        <Icon name="clipboard-check" size={12} /> FDCPA + Fair Housing ✓
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 14 }}>
+              <Button variant="ai" size="sm" style={{ width: "100%" }} onClick={() => onNavigate?.("/collections")}>Open collections console</Button>
+            </div>
+          </Card>
+
+          <Card header="Aging">
+            <div style={{ display: "grid", gap: 8 }}>
+              {aging.map((a) => (
+                <div key={a.bucket} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <span style={{ fontSize: 13, color: t.textSec }}>{a.bucket}</span>
+                  <StatusPill status={a.tone === "danger" ? "delinquent" : "overdue"} label={String(a.count)} dot={false} />
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ============ TENANT — Home (P-Sarah) ============ */
+export function TenantHome({ onNavigate }) {
+  const a = tenantAccount;
+  return (
+    <>
+      <SectionHeader title={`Hi, ${a.name.split(" ")[0]}`} sub={`${a.property} · Unit ${a.unit}`} />
+
+      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 16, alignItems: "start" }}>
+        {/* Balance / pay */}
+        <Card>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".04em", textTransform: "uppercase", color: t.textSec }}>Current balance</div>
+              <div className="tabular" style={{ fontSize: 40, fontWeight: 700, color: t.text, lineHeight: 1.1, marginTop: 4 }}>{a.balance}</div>
+              <div style={{ marginTop: 6 }}><StatusPill status="overdue" label={`${a.dueDate} · ${a.daysLate} days late`} /></div>
+            </div>
+            <Button size="lg" onClick={() => onNavigate?.("/pay-rent")}>Pay rent</Button>
+          </div>
+          <div style={{ marginTop: 18, paddingTop: 16, borderTop: `1px solid ${t.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Icon name="credit-card" size={18} style={{ color: t.textTer }} />
+              <span style={{ fontSize: 13, color: t.textSec }}>{a.method}</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 13, color: t.textSec }}>Autopay</span>
+              <Badge tone={a.autopay ? "ai" : "muted"}>{a.autopay ? "On" : "Off"}</Badge>
+              <Button variant="ghost" size="sm">{a.autopay ? "Manage" : "Turn on"}</Button>
+            </div>
+          </div>
+        </Card>
+
+        {/* Lease + assistant */}
+        <div style={{ display: "grid", gap: 16 }}>
+          <Card header="Your lease">
+            <Row k="Term" v={a.lease.term} />
+            <Row k="Rent" v={a.lease.rent} />
+            <Row k="Ends" v={a.lease.ends} last />
+          </Card>
+          <Card ai header={<span style={{ display: "flex", alignItems: "center", gap: 8 }}><Icon name="sparkles" size={16} /> Assistant</span>}>
+            <p style={{ margin: "0 0 12px", fontSize: 13, color: t.textSec }}>Ask about your balance, lease, or payments.</p>
+            <Button variant="ai" size="sm" style={{ width: "100%" }} onClick={() => onNavigate?.("/assistant")}>Ask a question</Button>
+          </Card>
+        </div>
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <Card header="Recent activity" bodyStyle={{ padding: 0 }}>
+          <Table
+            columns={[
+              { header: "Item", key: "label" },
+              { header: "When", key: "when" },
+              { header: "Amount", key: "amount", numeric: true, align: "right" },
+              { header: "Status", render: (r) => <StatusPill status={r.status} /> },
+            ]}
+            rows={tenantActivity}
+          />
+        </Card>
+      </div>
+    </>
+  );
+}
+
+/* ============ OWNER — Portfolio (P-Rich) ============ */
+export function OwnerHome({ onNavigate }) {
+  return (
+    <>
+      <SectionHeader
+        title="Portfolio"
+        sub="Your properties and money movement — no need to ask the manager."
+        action={<Button variant="secondary" icon={<Icon name="file-bar-chart" size={16} />} onClick={() => onNavigate?.("/reports")}>Reports</Button>}
+      />
+
+      <div style={{ ...grid(180), marginBottom: 16 }}>
+        {ownerKpis.map((k) => <StatCard key={k.label} {...k} />)}
+      </div>
+
+      <Card
+        header={<span style={{ display: "flex", alignItems: "center", gap: 10 }}>Payout history</span>}
+        bodyStyle={{ padding: 0 }}
+      >
+        <Table
+          columns={[
+            { header: "Period", key: "period" },
+            { header: "Gross", key: "gross", numeric: true, align: "right" },
+            { header: "Mgmt fee", key: "fee", numeric: true, align: "right" },
+            { header: "Reserve", key: "reserve", numeric: true, align: "right" },
+            { header: "Net", key: "net", numeric: true, align: "right", render: (r) => <span className="tabular" style={{ fontWeight: 700 }}>{r.net}</span> },
+            { header: "Status", render: (r) => (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <StatusPill status={r.status === "paid" ? "paid" : r.status === "failed" ? "failed" : "pending"} />
+                {r.status === "failed" && <Button variant="ghost" size="sm">Retry</Button>}
+              </span>
+            ) },
+          ]}
+          rows={payoutRows}
+        />
+      </Card>
+    </>
+  );
+}
+
+/* ============ APPLICANT — Application (P-Jen) ============ */
+export function ApplicantHome({ onNavigate }) {
+  const app = application;
+  return (
+    <div style={{ maxWidth: 620, margin: "0 auto" }}>
+      <SectionHeader title="Apply for this unit" sub={`${app.unit} · ${app.rent}`} />
+
+      <Card>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 14, marginBottom: 14, borderBottom: `1px solid ${t.border}` }}>
+          <div>
+            <div style={{ fontSize: 13, color: t.textSec }}>Available {app.available}</div>
+            <div style={{ fontSize: 18, fontWeight: 600, marginTop: 2 }}>{app.unit}</div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontSize: 12, color: t.textTer }}>Screening fee</div>
+            <div className="tabular" style={{ fontSize: 20, fontWeight: 700 }}>{app.fee}</div>
+          </div>
+        </div>
+
+        {/* progress steps */}
+        <div style={{ display: "grid", gap: 4 }}>
+          {app.steps.map((s, i) => (
+            <div key={s.key} style={{
+              display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", borderRadius: t.r,
+              background: s.current ? t.primary50 : "transparent",
+            }}>
+              <span style={{
+                width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center",
+                fontSize: 12, fontWeight: 700,
+                background: s.done ? t.success : s.current ? t.primary : t.muted,
+                color: s.done || s.current ? "#fff" : t.textTer,
+              }}>{s.done ? "✓" : i + 1}</span>
+              <span style={{ flex: 1, fontSize: 14, fontWeight: s.current ? 600 : 500, color: s.current ? t.text : s.done ? t.textSec : t.textTer }}>{s.label}</span>
+              {s.current && <Badge tone="primary">You're here</Badge>}
+              {s.done && <span style={{ fontSize: 12, color: t.success }}>Done</span>}
+            </div>
+          ))}
+        </div>
+
+        <div style={{ marginTop: 16, padding: 12, background: t.ai50, borderRadius: t.r, fontSize: 12.5, color: t.ai800, display: "flex", gap: 8 }}>
+          <Icon name="clipboard-check" size={16} />
+          <span>Your explicit FCRA consent is required before any screening check runs. We never collect protected-class information.</span>
+        </div>
+
+        <div style={{ marginTop: 16, display: "flex", gap: 10 }}>
+          <Button style={{ flex: 1 }}>Give consent &amp; continue</Button>
+          <Button variant="secondary" onClick={() => onNavigate?.("/application/status")}>Save &amp; exit</Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* small helper */
+function Row({ k, v, last }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: last ? "none" : `1px solid ${t.border}` }}>
+      <span style={{ fontSize: 13, color: t.textSec }}>{k}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color: t.text }}>{v}</span>
+    </div>
+  );
+}
+
+/* route → screen resolver (used by the shell work area) */
+export function HomeForRole({ role, onNavigate }) {
+  if (role === "MANAGER") return <ManagerHome onNavigate={onNavigate} />;
+  if (role === "TENANT") return <TenantHome onNavigate={onNavigate} />;
+  if (role === "OWNER") return <OwnerHome onNavigate={onNavigate} />;
+  if (role === "APPLICANT") return <ApplicantHome onNavigate={onNavigate} />;
+  return <EmptyState title="Unknown persona" />;
+}
